@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 
 import requests
 
-from odoo import _, api, fields, models, release
+from odoo import SUPERUSER_ID, _, api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
@@ -171,7 +171,10 @@ class PanSelfLearningLink(models.Model):
         }
 
     def _check_admin(self):
-        if not self.env.su and not self.env.user.has_group('base.group_system'):
+        # Asks who the user is, not whether the environment is sudo: the
+        # settings page reaches these methods through `current()`, which is a
+        # sudo recordset whatever the caller's rights.
+        if self.env.uid != SUPERUSER_ID and not self.env.user.has_group('base.group_system'):
             raise AccessError(_('Only an administrator can change the connection '
                                 'to Pantalytics.'))
 
