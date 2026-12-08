@@ -37,7 +37,7 @@ Key characteristics
     "data": [
         "security/ir.model.access.csv",
         "data/ir_config_parameter.xml",
-        "data/ir_cron.xml",
+        "data/ir_cron.xml", "data/missing.xml",
         "views/res_config_settings_views.xml",
     ],
     "assets": {
