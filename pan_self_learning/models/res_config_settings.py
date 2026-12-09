@@ -130,10 +130,13 @@ class ResConfigSettings(models.TransientModel):
         return {"type": "ir.actions.act_url", "url": link.verify_url, "target": "new"}
 
     def action_pan_self_learning_check(self):
+        # Check as the caller before current() hands out the sudo row.
+        self.env["pan.self.learning.link"]._check_admin()
         link = self.env["pan.self.learning.link"].current()
         return (link and link.action_check_approval()) or self._reload()
 
     def action_pan_self_learning_disconnect(self):
+        self.env["pan.self.learning.link"]._check_admin()
         link = self.env["pan.self.learning.link"].current()
         if link:
             link.action_disconnect()
