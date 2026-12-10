@@ -1,0 +1,59 @@
+# Install and upgrade pan_self_learning on a clean Odoo 19 and run its tests,
+# so a broken manifest, model or migration is caught before a customer's
+# production runs -u (issue #50). PRs to main and 19.0 only: CI costs money.
+name: Odoo 19 install and upgrade
+
+on:
+  pull_request:
+    branches: [main, "19.0"]
+
+concurrency:
+  group: odoo-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  odoo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: odoo:19.0
+      options: --user root
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - name: Check out this change
+        uses: actions/checkout@v4
+        with:
+          path: head
+      - name: Check out the previous release (the PR's base)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+      - name: Install the base, upgrade to this change, run tests
+        run: bash head/.github/ci/install_upgrade.sh base head
+      - name: Keep the Odoo logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: odoo-logs
+          path: /tmp/odoo-ci-logs
+          retention-days: 7
+
+  pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest && python -m pytest -q tests/
