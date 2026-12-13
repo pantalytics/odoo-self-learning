@@ -19,8 +19,10 @@ errors by type and stack, never their text. No personal data leaves Odoo.
 - **Per-customer workspace.** Every database reports under its own PostHog
   group, keyed by the database uuid Pantalytics knows it by, so data never
   mixes between customers.
-- **Privacy first.** All input text is masked, autocapture ignores element
-  values, and session replay can be switched off per instance.
+- **Privacy first.** All input text is masked, autocapture never sends the
+  text or value of a clicked element (a list cell or a record link would carry
+  a customer name or an amount), and session replay can be switched off per
+  instance.
 - **Server errors.** Tracebacks, failed scheduled actions and other `ERROR`
   log lines go to PostHog error tracking as the exception type, the stack
   (module, function, file, line) and the log message's format string. Never
