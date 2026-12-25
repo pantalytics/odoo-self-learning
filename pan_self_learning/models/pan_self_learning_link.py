@@ -6,7 +6,7 @@ The module is dormant until somebody connects it. The admin presses
 server for a pairing and opens its page in a new tab with the code already in
 the link. The admin signs in there, checks that the page names this Odoo, and
 approves; the button back lands on `/self_learning/pantalytics/return`, which
-collects the key. Nobody types a code or copies a key. **Check approval** on
+keeps the value it brings (`take_confirm`) and collects the key. Nobody types a code or copies a key. **Check approval** on
 the settings page does the same collection by hand.
 
 After that, one heartbeat a day: the database id and two version strings go
@@ -31,6 +31,8 @@ is the answer. The server side is `pantalytics/odoo-mcp-pro-admin`,
 `mcp_server_odoo_admin/apps/self_learning.py`.
 """
 import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -121,6 +123,11 @@ class PanSelfLearningLink(models.Model):
     verify_url = fields.Char(copy=False)
     device_token = fields.Char(groups='base.group_system', copy=False)
     pairing_expires_at = fields.Datetime(copy=False)
+    # The hash of the value the approval page's button brings back, and that
+    # value once it came: the poll shows it. No prefetch: `config()` reads this
+    # row on every page, also before an upgrade has added the columns.
+    confirm_hash = fields.Char(groups='base.group_system', copy=False, prefetch=False)
+    confirm = fields.Char(groups='base.group_system', copy=False, prefetch=False)
 
     # The last entitlement whose signature checked out, and what it said.
     posthog_key = fields.Char(readonly=True, copy=False)
@@ -194,6 +201,7 @@ class PanSelfLearningLink(models.Model):
             'db_uuid': self._db_uuid(),
             'odoo_url': self.env['ir.config_parameter'].sudo().get_param('web.base.url', ''),
             'module_version': self._module_version(),
+            'confirm': True,
         })
         if code == 429:
             raise UserError(_('Too many connection attempts from this Odoo instance. '
@@ -207,9 +215,22 @@ class PanSelfLearningLink(models.Model):
             'verify_url': body.get('verify_url_complete') or body['verify_url'],
             'device_token': body['device_token'],
             'pairing_expires_at': _naive_utc(body.get('expires_at')),
+            'confirm_hash': body.get('confirm_sha256'),
+            'confirm': False,
             'last_error': False,
         })
         return link
+
+    @api.private
+    def take_confirm(self, value):
+        """Keep the value the approval page sent back with, when it is the
+        one this pairing was started with. The browser that brings it need
+        not be signed in here: a colleague may have approved the link."""
+        link = self.current()
+        if (link and link.status == 'pending' and link.confirm_hash
+                and isinstance(value, str) and hmac.compare_digest(
+                    hashlib.sha256(value.encode()).hexdigest(), link.confirm_hash)):
+            link.confirm = value
 
     def action_check_approval(self):
         """Collect the key once the admin has approved in their browser.
@@ -228,7 +249,10 @@ class PanSelfLearningLink(models.Model):
         if self.status != 'pending' or not token:
             return False
 
-        code, body = self._post(LINK_PREFIX + '/poll', {'device_token': token})
+        poll = {'device_token': token}
+        if self.sudo().confirm:
+            poll['confirm'] = self.sudo().confirm
+        code, body = self._post(LINK_PREFIX + '/poll', poll)
         status = body.get('status')
         if status == 'linked' and body.get('key'):
             self.sudo().write({
@@ -339,6 +363,8 @@ class PanSelfLearningLink(models.Model):
             'verify_url': False,
             'device_token': False,
             'pairing_expires_at': False,
+            'confirm_hash': False,
+            'confirm': False,
         })
 
     # -------------------------------------------------------------------------
