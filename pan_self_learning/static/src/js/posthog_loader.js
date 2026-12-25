@@ -123,10 +123,20 @@ export const selfLearningService = {
                 maskAllInputs: true,
                 maskTextSelector: cfg.mask_all_text ? "*" : undefined,
             },
-            capture_pageview: true,
+            // The Odoo web client changes screens with pushState and never
+            // reloads, so `true` counted only the first screen of a session
+            // (#48). history_change also sends a $pageview on every route.
+            capture_pageview: "history_change",
             loaded: (ph) => {
                 ph.identify(cfg.distinct_id);
-                ph.register({ module_version: cfg.module_version || "" });
+                // Super properties on every event: pan_source tells Odoo events
+                // apart from MCP Pro's in the same project, pan_environment keeps
+                // staging and training out of the scan (#48).
+                ph.register({
+                    module_version: cfg.module_version || "",
+                    pan_source: "odoo",
+                    pan_environment: cfg.environment,
+                });
                 if (cfg.workspace) {
                     // Keep each customer's data in its own group. The key is
                     // the database uuid Pantalytics knows this Odoo by.

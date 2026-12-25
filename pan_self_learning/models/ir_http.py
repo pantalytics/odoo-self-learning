@@ -5,6 +5,8 @@ from psycopg2 import errors
 
 from odoo import models, release
 
+from ..environment import environment
+
 _logger = logging.getLogger(__name__)
 
 # What a host gets when it pulls new code without running `-u pan_self_learning`:
@@ -76,4 +78,9 @@ class IrHttp(models.AbstractModel):
             "mask_all_text": icp.get_param("pan_self_learning.mask_all_text", "False")
             in ("True", "1"),
             "disable_session_recording": local_off or not (link and link["session_replay"]),
+            # production, staging or training: the scan counts production only.
+            "environment": environment(
+                icp.get_param("pan_self_learning.environment"),
+                icp.get_param("database.is_neutralized"),
+            ),
         }

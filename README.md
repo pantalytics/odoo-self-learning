@@ -48,6 +48,7 @@ Privacy switches on the same settings page, stored as system parameters:
 | `pan_self_learning.mask_all_text` | `False` | Also mask all visible text in recordings. |
 | `pan_self_learning.disable_session_recording` | `False` | Turn session replay off for this instance. |
 | `pan_self_learning.server_errors` | `True` | Report server errors (type and stack only). |
+| `pan_self_learning.environment` | empty | `production`, `staging` or `training`. Empty: `staging` when Odoo marked the database neutralized (`database.is_neutralized`), else `production`. Set it by hand on a training database or a staging copy that was not neutralized. |
 | `pan_self_learning.monitor_push_url` | empty | Uptime Kuma push URL. Every five minutes the module pushes `status=up`, or `status=down` with the modules whose code and database disagree. Empty: no push. |
 
 For a staging server, two environment variables override where the module
@@ -57,8 +58,8 @@ talks to and which signature it trusts: `PAN_SELF_LEARNING_SERVER_URL` and
 ## How it works
 
 Connecting is the device flow Mail Pro uses: Odoo asks the Pantalytics server
-for a pairing code, the administrator approves it in their browser, and Odoo
-collects an installation key. Once a day the module sends a heartbeat (the
+for a pairing code, the administrator approves it in their browser, the button
+back brings a one-time value, and Odoo shows it to collect an installation key. Once a day the module sends a heartbeat (the
 database uuid and two version strings, nothing else) and gets back a signed
 entitlement: the PostHog project key and host, whether sessions may be
 recorded, and whether server errors may be reported. The entitlement is only stored when its Ed25519 signature checks
@@ -70,7 +71,11 @@ block to the session (key, host, pseudonymous `distinct_id`, workspace,
 privacy flags) read from that entitlement. The backend asset
 `posthog_loader.js` reads it and, only when a key is present, bootstraps
 PostHog, identifies the pseudonymous user, and assigns the database as a
-`workspace` group.
+`workspace` group. Every event carries `pan_source = odoo` (Odoo events share
+PostHog project 221690 with MCP Pro events) and `pan_environment`
+(`production`, `staging` or `training`, see `environment.py`). A `$pageview`
+goes out on every screen change in the web client, not only on the first load
+(`capture_pageview: "history_change"`).
 
 The server side lives in `pantalytics/odoo-mcp-pro-admin`
 (`mcp_server_odoo_admin/apps/self_learning.py`).
