@@ -18,8 +18,9 @@ Key characteristics
   plus user id), never by name or email.
 * **Per-customer workspace** - each database reports under its own group so data
   never mixes between customers.
-* **Privacy first** - all input text is masked, autocapture keeps element text
-  out of events, and session replay can be switched off per instance.
+* **Privacy first** - all input text is masked, autocapture never sends the
+  text of a clicked element, and session replay can be switched off per
+  instance.
 * **Server errors** - tracebacks and failed jobs on the server are reported as
   their type and stack only, never the error text or record data. One switch
   per instance.
@@ -30,7 +31,7 @@ Key characteristics
     "author": "Pantalytics",
     "website": "https://pantalytics.com",
     "category": "Productivity/Analytics",
-    "version": "19.0.2.6.1",
+    "version": "19.0.2.8.1",
     "license": "LGPL-3",
     "depends": ["web"],
     "external_dependencies": {"python": ["cryptography", "requests"]},
