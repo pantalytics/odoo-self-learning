@@ -36,11 +36,15 @@ def find_drift(modules):
     what the manifest on disk says now. A module whose code is gone from
     disk (`code_version` empty) counts too: Odoo cannot load it either.
 
+    A module without a `db_version` is skipped. Odoo writes that version when
+    it loads a module from disk; `studio_customization`, which Studio creates
+    as a database record, never gets one, so there is nothing to compare.
+
     Returns `[(name, db_version, code_version)]`, sorted by name.
     """
     drift = []
     for name, db_version, code_version in modules:
-        if (db_version or '') != (code_version or ''):
+        if db_version and db_version != (code_version or ''):
             drift.append((name, db_version or '', code_version or ''))
     return sorted(drift)
 

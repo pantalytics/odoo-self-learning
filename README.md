@@ -57,8 +57,8 @@ talks to and which signature it trusts: `PAN_SELF_LEARNING_SERVER_URL` and
 ## How it works
 
 Connecting is the device flow Mail Pro uses: Odoo asks the Pantalytics server
-for a pairing code, the administrator approves it in their browser, and Odoo
-collects an installation key. Once a day the module sends a heartbeat (the
+for a pairing code, the administrator approves it in their browser, the button
+back brings a one-time value, and Odoo shows it to collect an installation key. Once a day the module sends a heartbeat (the
 database uuid and two version strings, nothing else) and gets back a signed
 entitlement: the PostHog project key and host, whether sessions may be
 recorded, and whether server errors may be reported. The entitlement is only stored when its Ed25519 signature checks
