@@ -29,6 +29,12 @@ def test_missing_code_counts_as_drift():
     assert monitor.find_drift([('gone', '19.0.1.0', None)]) == [('gone', '19.0.1.0', '')]
 
 
+def test_studio_customization_is_not_drift():
+    # Studio's own record is installed without a database version; Odoo
+    # reports a default code version for it.
+    assert monitor.find_drift([('studio_customization', False, '19.0.1.0')]) == []
+
+
 def test_drift_sorted_by_name():
     drift = monitor.find_drift([('b', '1', '2'), ('a', '1', '2')])
     assert [d[0] for d in drift] == ['a', 'b']
