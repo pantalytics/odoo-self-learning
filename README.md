@@ -19,8 +19,9 @@ errors by type and stack, never their text. No personal data leaves Odoo.
 - **Per-customer workspace.** Every database reports under its own PostHog
   group, keyed by the database uuid Pantalytics knows it by, so data never
   mixes between customers.
-- **Privacy first.** All input text is masked, autocapture ignores element
-  values, and session replay can be switched off per instance.
+- **Privacy first.** Recordings mask all text, inputs and attributes and
+  block images, so they show layout and flow only. Autocapture ignores element
+  text and values. Session replay can be switched off per instance.
 - **Server errors.** Tracebacks, failed scheduled actions and other `ERROR`
   log lines go to PostHog error tracking as the exception type, the stack
   (module, function, file, line) and the log message's format string. Never
@@ -45,7 +46,6 @@ Privacy switches on the same settings page, stored as system parameters:
 | Parameter | Default | Meaning |
 |---|---|---|
 | `pan_self_learning.enabled` | `True` | Master switch. Off keeps the module dormant even when connected. |
-| `pan_self_learning.mask_all_text` | `False` | Also mask all visible text in recordings. |
 | `pan_self_learning.disable_session_recording` | `False` | Turn session replay off for this instance. |
 | `pan_self_learning.server_errors` | `True` | Report server errors (type and stack only). |
 | `pan_self_learning.monitor_push_url` | empty | Uptime Kuma push URL. Every five minutes the module pushes `status=up`, or `status=down` with the modules whose code and database disagree. Empty: no push. |
